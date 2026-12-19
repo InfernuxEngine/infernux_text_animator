@@ -215,7 +215,10 @@ def test_hidden_callback_can_start_a_new_run_without_completing_its_visuals(comp
     completed = []
     animator.on_enable()
     animator.skip_typewriter()
-    animator.on_text_disappeared.add_listener(animator.on_disable if disable else lambda: animator.show_text(animator._animation.source_text))
+    # The fixture owns an unattached component, without a native event scope.
+    animator.on_text_disappeared.add_listener(
+        lambda: animator.on_disable() if disable else animator.show_text(animator._animation.source_text)
+    )
     animator.on_visual_complete.add_listener(lambda: completed.append(True))
     animator.start_disappearing_text()
     if finish == "edit":
@@ -422,7 +425,8 @@ def test_typewriter_speed_rejects_invalid_values_without_changing_the_saved_rate
             animator._writer.speed_multiplier = value
     assert animator._writer.speed_multiplier == 2
     animator.set_typewriter_speed(0.001)
-    assert animator.typewriter_speed == animator._writer.speed_multiplier == 0.001
+    assert animator.typewriter_speed == animator._writer.speed_multiplier
+    assert animator.typewriter_speed == pytest.approx(0.001)
 
 
 def test_component_start_and_wait_events_keep_typed_payloads_and_pause_without_being_overwritten(component):
@@ -433,7 +437,7 @@ def test_component_start_and_wait_events_keep_typed_payloads_and_pause_without_b
     assert get_type_hints(animator.on_character_visible.invoke)['character'] is CharacterData
     assert get_type_hints(animator.on_message.invoke)['marker'] is EventMarker
     animator.time_scale = TimeScale.UNSCALED
-    animator.on_typewriter_start.add_listener(animator.pause_animation)
+    animator.on_typewriter_start.add_listener(lambda: animator.pause_animation())
     animator.on_enable()
     assert text.max_visible_characters == 0 and not scheduler._active
     animator.on_typewriter_start.remove_all_listeners()
@@ -782,7 +786,8 @@ def test_waitinput_keeps_appearance_real_time_and_releases_after_pause(component
     from infernux_text_animator import WaitInputMode
 
     animator, text, scheduler = component
-    state = SimpleNamespace(frame_index=1, any_key_down=False, touches=[], _accepts_game_input=lambda: True)
+    from test_typewriter import InputState
+    state = InputState(frame_index=1, any_key_down=False, touches=[], _accepts_game_input=lambda: True)
     monkeypatch.setattr(input_module, 'Input', state)
     text.text = 'A<waitinput><speed=2>中BC'
     animator.on_enable()

@@ -375,13 +375,19 @@ def test_inline_speed_splits_a_long_frame_without_mutating_the_saved_multiplier(
     assert not writer.playing and writer.speed_multiplier == 2
 
 
+class InputState(SimpleNamespace):
+    @property
+    def _sample_identity(self):
+        return (0, self.frame_index)
+
+
 def test_waitinput_uses_new_native_frames_named_actions_and_skip_controls(monkeypatch):
     import infernux.input as input_module
     import infernux.input.actions as actions_module
     from infernux.input import InputAction
     from infernux_text_animator import WaitInputMode
 
-    input_state = SimpleNamespace(frame_index=10, any_key_down=True, touches=[],
+    input_state = InputState(frame_index=10, any_key_down=True, touches=[],
                                   _accepts_game_input=lambda: True)
     monkeypatch.setattr(input_module, 'Input', input_state)
     monkeypatch.setattr(actions_module, 'Input', input_state)
