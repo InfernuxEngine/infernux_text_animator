@@ -790,7 +790,7 @@ class TextAnimator(InxComponent):
             raise ValueError("Typewriter speed multiplier must be finite and at least 0.001")
         self.typewriter_speed = float(value)
         if self._writer is not None:
-            self._writer.speed_multiplier = value
+            self._writer.speed_multiplier = self.typewriter_speed
 
     def show_text(self, text: str) -> None:
         if not isinstance(text, str):
